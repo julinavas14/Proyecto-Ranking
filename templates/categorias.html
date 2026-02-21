@@ -1,0 +1,201 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafaRank - Gestión de Categorías</title>
+    <link rel="stylesheet" href="{% static 'estilos.css' %}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+</head>
+<body>
+
+    <header>
+        <div class="header-container">
+            <div class="brand"><h1>SafaRank</h1></div>
+            <nav aria-label="Navegación principal">
+                <ul class="nav">
+                    <li class="nav-item"><a class="nav-link" href="{% url 'inicio' %}">Todas las Películas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'lista_rankings' %}">Ranking</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'mis_rankings' %}">Mis Rankings</a></li>
+                    {% if user.is_authenticated and user.is_staff %}
+                        <li class="nav-item"><a class="nav-link active" href="{% url 'categorias' %}">Gestión de Categorías</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'cargar_csv' %}">Cargar datos</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'lista_usuarios' %}">Usuarios</a></li>
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'lista_estadisticas' %}">Stats</a></li>
+                    <li class="nav-item"><a class="nav-link nav-logout" href="{% url 'logout' %}">Cerrar sesión</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section class="section">
+        <div class="container">
+            <h1 class="title has-text-centered mb-6">Gestión de Categorías</h1>
+
+            {% if messages %}
+                <div class="columns is-centered">
+                    <div class="column is-10">
+                        {% for message in messages %}
+                            <div class="notification {% if message.tags == 'success' %}is-success{% else %}is-danger{% endif %}">
+                                <button class="delete"></button>
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <div class="has-text-centered mb-6">
+                <button class="button is-primary is-medium" onclick="openCreateModal()">
+                    Crear Nueva Categoría
+                </button>
+            </div>
+
+            <div class="movies-grid">
+                {% for cat in categorias %}
+                <div class="movie-card">
+                    <div class="movie-info">
+                        <div class="movie-title">{{ cat.name }}</div>
+                        <div class="movie-date mb-3">
+                            {{ cat.description|default:"Sin descripción" }}
+                        </div>
+
+                        <div class="field is-grouped is-grouped-centered is-grouped-multiline">
+                            <div class="control">
+                                <button class="button is-small is-info"
+                                        onclick="openEditModal('{{ cat.code }}', '{{ cat.name|escapejs }}', '{{ cat.description|escapejs|linebreaksbr }}')">
+                                    Editar
+                                </button>
+                            </div>
+
+                            <div class="control">
+                                <form method="post" action="{% url 'eliminar_categoria' cat.code %}"
+                                      onsubmit="return confirm('¿Realmente quieres eliminar la categoría «{{ cat.name|escapejs }}»?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="button is-small is-danger">
+                                        Eliminar
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div class="control">
+                                <a href="{% url 'relacionar_pelicula' cat.code %}"
+                                   class="button is-small is-link">
+                                    + Relacionar película
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="has-text-centered py-6" style="grid-column: 1 / -1;">
+                    <p class="subtitle is-4 has-text-grey-light">
+                        Aún no hay categorías registradas.
+                    </p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <div class="modal" id="categoria-modal">
+        <div class="modal-background" onclick="closeModal()"></div>
+        <div class="modal-card">
+            <header class="modal-card-head">
+                <p class="modal-card-title" id="modal-title">Nueva Categoría</p>
+                <button class="delete" aria-label="close" onclick="closeModal()"></button>
+            </header>
+
+            <form id="categoria-form" method="post">
+                {% csrf_token %}
+                <section class="modal-card-body">
+                    <div class="field">
+                        <label class="label">Nombre</label>
+                        <div class="control">
+                            {{ form.name }}
+                        </div>
+                        {% if form.name.errors %}
+                            <p class="help is-danger">{{ form.name.errors|join:" · " }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="field">
+                        <label class="label">Descripción</label>
+                        <div class="control">
+                            {{ form.description }}
+                        </div>
+                        {% if form.description.errors %}
+                            <p class="help is-danger">{{ form.description.errors|join:" · " }}</p>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <footer class="modal-card-foot">
+                    <button type="submit" class="button is-success">Guardar</button>
+                    <button type="button" class="button" onclick="closeModal()">Cancelar</button>
+                </footer>
+            </form>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="content has-text-centered">
+            <p>SafaRank</p>
+        </div>
+    </footer>
+
+    <script>
+        const modal = document.getElementById('categoria-modal');
+        const form = document.getElementById('categoria-form');
+
+        function openCreateModal() {
+            form.reset();
+            document.getElementById('modal-title').textContent = 'Nueva Categoría';
+            form.action = "{% url 'crear_categorias' %}";
+            modal.classList.add('is-active');
+            setTimeout(() => {
+                document.querySelector('input[name="name"]').focus();
+            }, 150);
+        }
+
+        function openEditModal(code, name, description) {
+            form.reset();
+            document.getElementById('modal-title').textContent = 'Editar Categoría';
+
+            form.action = "{% url 'editar_categoria' 999999 %}".replace('999999', code);
+
+            document.querySelector('input[name="name"]').value = name;
+            document.querySelector('textarea[name="description"]').value = description.replace(/<br\s*\/?>/gi, '\n');
+
+            modal.classList.add('is-active');
+            setTimeout(() => {
+                const nameInput = document.querySelector('input[name="name"]');
+                if (nameInput) nameInput.focus();
+            }, 150);
+        }
+
+        function closeModal() {
+            modal.classList.remove('is-active');
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', function() {
+            {% if form.errors %}
+                modal.classList.add('is-active');
+                setTimeout(() => {
+                    document.querySelector('input[name="name"]').focus();
+                }, 150);
+            {% endif %}
+        });
+    </script>
+
+</body>
+</html>

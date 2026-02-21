@@ -1,0 +1,100 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>SafaRank - Estadísticas {{ categoria.name }}</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+    <link rel="stylesheet" href="{% static 'estilos.css' %}">
+    <style>
+        .table-container {
+            overflow-x: auto;
+            white-space: nowrap;
+            margin-top: 2rem;
+        }
+        .movie-img { border-radius: 5px; width: 35px; height: 50px; object-fit: cover; }
+        .cell-pct { min-width: 80px; text-align: center !important; }
+        .progress { height: 4px !important; margin-top: 4px !important; }
+        .sticky-col {
+            position: sticky;
+            left: 0;
+            background: white !important;
+            z-index: 2;
+            border-right: 2px solid #000 !important;
+        }
+        th { vertical-align: middle !important; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-container">
+            <div class="brand"><h1>SafaRank</h1></div>
+            <nav aria-label="Navegación principal">
+                <ul class="nav">
+                    <li class="nav-item"><a class="nav-link" href="{% url 'inicio' %}">Todas las Películas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'lista_rankings' %}">Ranking</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'mis_rankings' %}">Mis Rankings</a></li>
+                    {% if user.is_authenticated and user.is_staff %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'categorias' %}">Gestión de Categorías</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'cargar_csv' %}">Cargar datos</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'lista_usuarios' %}">Usuarios</a></li>
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link active" href="{% url 'lista_estadisticas' %}">Stats</a></li>
+                    <li class="nav-item"><a class="nav-link nav-logout" href="{% url 'logout' %}">Cerrar sesión</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+<section class="section">
+        <div class="container is-fluid">
+            <div class="box" style="border-radius: 0; box-shadow: none; border: 1px solid #ccc;">
+                <h1 class="title is-4">Análisis Global: {{ categoria.name }}</h1>
+
+                {% if total_usuarios == 0 %}
+                    <div class="notification is-warning is-light">
+                        <strong>Sin datos:</strong> Ningún usuario ha realizado un ranking para esta categoría todavía. Mostrando valores predeterminados (0%).
+                    </div>
+                {% else %}
+                    <p class="subtitle is-6">Muestra total: {{ total_usuarios }} usuarios.</p>
+                {% endif %}
+
+                <div class="table-container">
+                    <table class="table is-fullwidth is-narrow is-hoverable is-vcentered">
+                        <thead>
+                            <tr class="has-background-black">
+                                <th class="has-text-white sticky-col">Película</th>
+                                {% for i in rango_posiciones %}
+                                <th class="has-text-white cell-pct">{{ i }}º</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in resultados %}
+                            <tr>
+                                <td class="sticky-col">
+                                    <div class="is-flex is-align-items-center">
+                                        <img src="{{ item.pelicula.imagen }}" class="movie-img mr-2" alt="">
+                                        <span class="is-size-7 has-text-weight-bold">{{ item.pelicula.name }}</span>
+                                    </div>
+                                </td>
+                                {% for pct in item.porcentajes %}
+                                <td class="cell-pct">
+                                    <span class="is-size-7">{{ pct }}%</span>
+                                    <progress class="progress is-dark" value="{{ pct }}" max="100"></progress>
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>SafaRank</p>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,86 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafaRank - Gestión de Usuarios</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+    <link rel="stylesheet" href="{% static 'estilos.css' %}">
+</head>
+<body>
+    <header>
+        <div class="header-container">
+            <div class="brand"><h1>SafaRank</h1></div>
+            <nav aria-label="Navegación principal">
+                <ul class="nav">
+                    <li class="nav-item"><a class="nav-link" href="{% url 'inicio' %}">Todas las Películas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'lista_rankings' %}">Ranking</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'mis_rankings' %}">Mis Rankings</a></li>
+                    {% if user.is_authenticated and user.is_staff %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'categorias' %}">Gestión de Categorías</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'cargar_csv' %}">Cargar datos</a></li>
+                        <li class="nav-item"><a class="nav-link active" href="{% url 'lista_usuarios' %}">Usuarios</a></li>
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'lista_estadisticas' %}">Stats</a></li>
+                    <li class="nav-item"><a class="nav-link nav-logout" href="{% url 'logout' %}">Cerrar sesión</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    <section class="section">
+        <div class="container">
+            <h1 class="title has-text-centered">Usuarios Registrados</h1>
+
+            <div class="box">
+                <table class="table is-fullwidth is-hoverable is-striped">
+                    <thead>
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Email</th>
+                            <th>Rol</th>
+                            <th>Estado</th>
+                            <th>Último Acceso</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in usuarios %}
+                        <tr>
+                            <td><strong>{{ u.username }}</strong></td>
+                            <td>{{ u.email|default:u.mail }}</td>
+                            <td>
+                                {% if u.is_staff %}
+                                    <span class="tag is-danger is-light">Administrador</span>
+                                {% else %}
+                                    <span class="tag is-info is-light">Cliente</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if u.is_active %}
+                                    <span class="has-text-success">● Activo</span>
+                                {% else %}
+                                    <span class="has-text-danger">● Inactivo</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ u.last_login|date:"d/m/Y H:i"|default:"Nunca" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="has-text-centered">No hay usuarios registrados.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="has-text-centered mt-4">
+                <a href="{% url 'inicio_admin' %}" class="button is-link is-outlined">Volver al Panel Principal</a>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>SafaRank © 2026</p>
+    </footer>
+</body>
+</html>

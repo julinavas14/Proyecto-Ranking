@@ -1,0 +1,202 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafaRank - Carga de datos</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+    <link rel="stylesheet" href="{% static 'estilos.css' %}">
+</head>
+<body>
+
+    <header>
+        <div class="header-container">
+            <div class="brand"><h1>SafaRank</h1></div>
+            <nav aria-label="Navegación principal">
+                <ul class="nav">
+                    <li class="nav-item"><a class="nav-link" href="{% url 'inicio' %}">Todas las Películas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'lista_rankings' %}">Ranking</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'mis_rankings' %}">Mis Rankings</a></li>
+                    {% if user.is_authenticated and user.is_staff %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'categorias' %}">Gestión de Categorías</a></li>
+                        <li class="nav-item"><a class="nav-link active" href="{% url 'cargar_csv' %}">Cargar datos</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'lista_usuarios' %}">Usuarios</a></li>
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'lista_estadisticas' %}">Stats</a></li>
+                    <li class="nav-item"><a class="nav-link nav-logout" href="{% url 'logout' %}">Cerrar sesión</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section class="section">
+        <div class="container">
+            <h1 class="title has-text-centered">Carga de Datos</h1>
+            <p class="subtitle has-text-centered mb-6">Gestión y carga de archivos CSV para el catálogo</p>
+
+            <div class="columns is-centered">
+                <div class="column is-two-thirds-tablet is-half-desktop">
+                    <form id="csvForm" method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+
+                        <div class="field mb-5">
+                            <label class="label" for="csvFile">Seleccionar archivo fuente (CSV)</label>
+                            <div class="control">
+                                <input class="input" type="file" id="csvFile" name="csvFile" accept=".csv" required>
+                            </div>
+                        </div>
+
+                        <div class="field is-grouped is-grouped-centered mt-6">
+                            <div class="control">
+                                <button type="button" id="previewBtn" class="button is-info is-medium">
+                                    Previsualizar
+                                </button>
+                            </div>
+                            <div class="control">
+                                <button type="submit" class="button is-primary is-medium">
+                                    Guardar Datos
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div id="previewContainer" class="mt-6" style="display: none;">
+                <h2 class="title is-4 has-text-centered mb-5">Vista previa del contenido</h2>
+
+                <div class="table-container">
+                    <table id="previewTable" class="table is-fullwidth is-hoverable is-striped">
+                        <thead>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+            <p>SafaRank © 2026</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const $navbarBurgers = Array.prototype.slice.call(document.querySelectorAll('.navbar-burger'), 0);
+            $navbarBurgers.forEach(el => {
+                el.addEventListener('click', () => {
+                    const target = el.dataset.target;
+                    const $target = document.getElementById(target);
+                    el.classList.toggle('is-active');
+                    $target.classList.toggle('is-active');
+                });
+            });
+
+            document.getElementById('previewBtn').addEventListener('click', function () {
+                const fileInput = document.getElementById('csvFile');
+                const file = fileInput.files[0];
+
+                if (!file) {
+                    alert('Por favor selecciona un archivo CSV primero.');
+                    return;
+                }
+
+                const reader = new FileReader();
+
+                reader.onload = function (e) {
+                    const text = e.target.result.trim();
+                    if (!text) {
+                        alert('El archivo está vacío.');
+                        return;
+                    }
+
+                    const rows = text.split('\n').map(row => row.trim());
+
+                    const parsedRows = rows.map(row => {
+                        const cells = [];
+                        let current = '';
+                        let inQuotes = false;
+                        for (let char of row + ',') {
+                            if (char === '"' || char === "'") {
+                                inQuotes = !inQuotes;
+                            } else if (char === ',' && !inQuotes) {
+                                cells.push(current.trim());
+                                current = '';
+                            } else {
+                                current += char;
+                            }
+                        }
+                        return cells;
+                    });
+
+                    const tableHead = document.querySelector('#previewTable thead');
+                    const tableBody = document.querySelector('#previewTable tbody');
+                    tableHead.innerHTML = '';
+                    tableBody.innerHTML = '';
+
+                    if (parsedRows.length === 0) return;
+
+                    const headerRow = document.createElement('tr');
+                    parsedRows[0].forEach(header => {
+                        const th = document.createElement('th');
+                        th.textContent = header;
+                        headerRow.appendChild(th);
+                    });
+                    tableHead.appendChild(headerRow);
+
+                    parsedRows.slice(1, 6).forEach(row => {
+                        if (row.length === 0 || row.every(cell => !cell.trim())) return;
+
+                        const tr = document.createElement('tr');
+
+                        row.forEach((cell, index) => {
+                            const td = document.createElement('td');
+                            const value = cell.trim();
+
+                            if (index === 3 && value) {
+                                const link = document.createElement('a');
+                                link.href = value;
+                                link.target = "_blank";
+                                link.rel = "noopener noreferrer";
+
+                                const img = document.createElement('img');
+                                img.src = value;
+                                img.alt = 'Poster de película';
+                                img.style.maxWidth = '80px';
+                                img.style.height = 'auto';
+                                img.style.borderRadius = '6px';
+                                img.style.boxShadow = '0 2px 6px rgba(0,0,0,0.15)';
+
+                                img.onerror = () => {
+                                    img.src = 'https://via.placeholder.com/80x120?text=Sin+imagen';
+                                };
+
+                                link.appendChild(img);
+                                td.appendChild(link);
+                                td.classList.add('has-text-centered');
+                            } else {
+                                td.textContent = value || '—';
+                                if (index === 1) td.classList.add('has-text-weight-medium');
+                                if (index === 4) {
+                                    td.textContent = value.split(/[,;]/).map(c => c.trim()).join(' • ');
+                                }
+                            }
+
+                            tr.appendChild(td);
+                        });
+
+                        tableBody.appendChild(tr);
+                    });
+
+                    document.getElementById('previewContainer').style.display = 'block';
+                };
+
+                reader.readAsText(file, 'UTF-8');
+            });
+        });
+    </script>
+</body>
+</html>

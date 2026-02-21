@@ -1,0 +1,62 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>SafaRank - Seleccionar Ranking</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+    <link rel="stylesheet" href="{% static 'estilos.css' %}">
+</head>
+<body>
+    <header>
+        <div class="header-container">
+            <div class="brand"><h1>SafaRank</h1></div>
+            <nav aria-label="Navegación principal">
+                <ul class="nav">
+                    <li class="nav-item"><a class="nav-link" href="{% url 'inicio' %}">Todas las Películas</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="{% url 'lista_rankings' %}">Ranking</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'mis_rankings' %}">Mis Rankings</a></li>
+                    {% if user.is_authenticated and user.is_staff %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'categorias' %}">Gestión de Categorías</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'cargar_csv' %}">Cargar datos</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'lista_usuarios' %}">Usuarios</a></li>
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'lista_estadisticas' %}">Stats</a></li>
+                    <li class="nav-item"><a class="nav-link nav-logout" href="{% url 'logout' %}">Cerrar sesión</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section class="section">
+        <div class="container">
+            <h1 class="title has-text-centered has-text-black">¿Qué género quieres rankear?</h1>
+
+            <div class="columns is-multiline is-centered mt-5">
+                {% for cat in categorias %}
+                <div class="column is-one-third">
+                    <a href="{% url 'ver_ranking_categoria' cat.name %}" class="box has-text-centered" style="border: 2px solid #000; transition: 0.3s; background-color: white;">
+                        <h2 class="title is-4 has-text-black">{{ cat.name }}</h2>
+                        <span class="button is-dark is-small">Ver mi Top</span>
+                    </a>
+                </div>
+                {% empty %}
+                <div class="column is-10">
+                    <div class="notification has-text-centered" style="background-color: white; border: 1px solid #dbdbdb; border-radius: 8px;">
+                        <p class="title is-4 has-text-black">No hay categorías disponibles</p>
+                        <p class="has-text-grey">No se han encontrado categorías en la base de datos para realizar rankings.</p>
+                        {% if user.is_staff %}
+                            <a href="{% url 'categorias' %}" class="button is-dark mt-4">Ir a Gestión de Categorías</a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <footer class="mt-6">
+        <p class="has-text-centered">SafaRank</p>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,62 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>SafaRank - Estadísticas Globales</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+    <link rel="stylesheet" href="{% static 'estilos.css' %}">
+</head>
+<body>
+    <header>
+        <div class="header-container">
+            <div class="brand"><h1>SafaRank</h1></div>
+            <nav aria-label="Navegación principal">
+                <ul class="nav">
+                    <li class="nav-item"><a class="nav-link" href="{% url 'inicio' %}">Todas las Películas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'lista_rankings' %}">Ranking</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'mis_rankings' %}">Mis Rankings</a></li>
+                    {% if user.is_authenticated and user.is_staff %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'categorias' %}">Gestión de Categorías</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'cargar_csv' %}">Cargar datos</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'lista_usuarios' %}">Usuarios</a></li>
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link active" href="{% url 'lista_estadisticas' %}">Stats</a></li>
+                    <li class="nav-item"><a class="nav-link nav-logout" href="{% url 'logout' %}">Cerrar sesión</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section class="section">
+        <div class="container">
+            <h1 class="title has-text-centered has-text-black">Estadísticas de la Comunidad</h1>
+            <p class="subtitle has-text-centered has-text-grey">Selecciona un género para ver las tendencias globales</p>
+
+            <div class="columns is-multiline is-centered mt-5">
+                {% for cat in categorias %}
+                <div class="column is-one-third">
+                    <div class="box has-text-centered" style="border: 2px solid #000; height: 100%; display: flex; flex-direction: column;">
+                        <h2 class="title is-4 has-text-black">{{ cat.name }}</h2>
+                        <p class="is-size-7 has-text-grey mb-4">{{ cat.description }}</p>
+                        <div style="margin-top: auto;">
+                            <a href="{% url 'ver_estadistica_detalle' cat.name %}" class="button is-dark is-fullwidth">
+                                Ver Porcentajes
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="column is-full has-text-centered">
+                    <p class="notification is-light">No hay categorías disponibles para analizar.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>SafaRank</p>
+    </footer>
+</body>
+</html>

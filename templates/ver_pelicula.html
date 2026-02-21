@@ -1,0 +1,246 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafaRank - {{ pelicula.name }}</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+    <link rel="stylesheet" href="{% static 'estilos.css' %}">
+
+    <style>
+        .rating {
+            display: flex;
+            flex-direction: row-reverse;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .rating input {
+            display: none !important;
+        }
+
+        .rating label {
+            cursor: pointer;
+            font-size: 2.5rem;
+            color: #ccc;
+            transition: 0.2s;
+        }
+
+        .rating label:before {
+            content: '★';
+        }
+
+        .rating label:hover,
+        .rating label:hover ~ label,
+        .rating input:checked ~ label {
+            color: #ffc107 !important;
+            text-shadow: 0 0 8px rgba(255, 193, 7, 0.4);
+        }
+
+        .star-filled { color: #ffc107; font-size: 1.2rem; }
+        .star-empty { color: #dbdbdb; font-size: 1.2rem; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-container">
+            <div class="brand"><h1>SafaRank</h1></div>
+            <nav aria-label="Navegación principal">
+                <ul class="nav">
+                    <li class="nav-item"><a class="nav-link active" href="{% url 'inicio' %}">Todas las Películas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'lista_rankings' %}">Ranking</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'mis_rankings' %}">Mis Rankings</a></li>
+                    {% if user.is_authenticated and user.is_staff %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'categorias' %}">Gestión de Categorías</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'cargar_csv' %}">Cargar datos</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'lista_usuarios' %}">Usuarios</a></li>
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'lista_estadisticas' %}">Stats</a></li>
+                    <li class="nav-item"><a class="nav-link nav-logout" href="{% url 'logout' %}">Cerrar sesión</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section class="section">
+        <div class="container">
+            {% if messages %}
+                <div class="columns is-centered">
+                    <div class="column is-half-desktop">
+                        {% for message in messages %}
+                            <div class="notification {% if 'success' in message.tags %}is-success{% else %}is-danger{% endif %}">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <div class="columns is-centered">
+                <div class="column is-half-desktop is-two-thirds-tablet">
+
+                    <div class="box has-text-centered" style="margin-top: 2rem;">
+                        <h1 class="title is-2 is-spaced">{{ pelicula.name }}</h1>
+
+                        <figure class="image is-inline-block mb-4">
+                            {% if pelicula.imagen %}
+                                <img src="{{ pelicula.imagen }}" alt="{{ pelicula.name }}" style="max-height: 400px; width: auto; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
+                            {% else %}
+                                <img src="https://via.placeholder.com/300x450?text=Sin+Imagen" style="border-radius: 8px;">
+                            {% endif %}
+                        </figure>
+
+                        <p class="subtitle is-5 has-text-grey">
+                            <strong>Fecha de lanzamiento:</strong> <br>
+                            {{ pelicula.fecha|default:"Desconocida" }}
+                        </p>
+
+                        <hr>
+
+                        <div class="content">
+                            <p class="title is-5">Categorías</p>
+                            <div class="tags is-centered">
+                                {% for categoria in pelicula.categories %}
+                                    <span class="tag is-primary is-light is-medium">
+                                        {{ categoria }}
+                                    </span>
+                                {% empty %}
+                                    <span class="tag is-light">Sin categorías asignadas</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <div class="box has-text-left" style="background-color: #fcfcfc; border: 1px solid #eee;">
+                            <h3 class="title is-4 has-text-centered mb-5">Reseñas y Opiniones</h3>
+
+                            {% if user.is_authenticated %}
+                                <div id="contenedor-form" style="display: {% if ya_ha_votado %}none{% else %}block{% endif %};">
+                                    <h5 class="subtitle is-6 has-text-centered">
+                                        {% if ya_ha_votado %}Modificar mi opinión{% else %}Escribe tu reseña{% endif %}
+                                    </h5>
+                                    <form id="formReview" action="{% url 'guardar_review' pelicula.code %}" method="POST" class="mb-6">
+                                        {% csrf_token %}
+                                        <div class="field has-text-centered">
+                                            <div class="rating">
+                                                <input type="radio" name="rating" id="star5" value="5" {% if mi_reseña.rating == 5 %}checked{% endif %} required><label for="star5"></label>
+                                                <input type="radio" name="rating" id="star4" value="4" {% if mi_reseña.rating == 4 %}checked{% endif %}><label for="star4"></label>
+                                                <input type="radio" name="rating" id="star3" value="3" {% if mi_reseña.rating == 3 %}checked{% endif %}><label for="star3"></label>
+                                                <input type="radio" name="rating" id="star2" value="2" {% if mi_reseña.rating == 2 %}checked{% endif %}><label for="star2"></label>
+                                                <input type="radio" name="rating" id="star1" value="1" {% if mi_reseña.rating == 1 %}checked{% endif %}><label for="star1"></label>
+                                            </div>
+                                        </div>
+
+                                        <div class="field">
+                                            <div class="control">
+                                                <textarea class="textarea" name="comentario" placeholder="¿Qué te pareció la película?" rows="3" required>{{ mi_reseña.description }}</textarea>
+                                            </div>
+                                        </div>
+
+                                        <div class="control">
+                                            <button type="submit" class="button is-link is-fullwidth">
+                                                {% if ya_ha_votado %}GUARDAR CAMBIOS{% else %}PUBLICAR RESEÑA{% endif %}
+                                            </button>
+                                            {% if ya_ha_votado %}
+                                                <button type="button" class="button is-text is-fullwidth is-small mt-2" onclick="cancelarEdicion()">Cancelar</button>
+                                            {% endif %}
+                                        </div>
+                                    </form>
+                                </div>
+
+                                {% if ya_ha_votado %}
+                                    <div id="mensaje-voto" class="notification is-info is-light has-text-centered">
+                                        <p>Ya has calificado esta película.</p>
+                                        <button class="button is-info is-small mt-3" onclick="mostrarEdicion()">Cambiar mi reseña</button>
+                                    </div>
+                                {% endif %}
+
+                            {% else %}
+                                <div class="notification is-warning is-light has-text-centered">
+                                    Debes <a href="{% url 'login' %}">iniciar sesión</a> para opinar.
+                                </div>
+                            {% endif %}
+
+                            <hr>
+
+                            <div class="reviews-list">
+                                <h4 class="title is-6 border-bottom pb-2">Opiniones de la comunidad</h4>
+                                {% for review in reviews %}
+                                    <article class="media box" style="margin-bottom: 1rem; box-shadow: none; border: 1px solid #f0f0f0;">
+                                        <div class="media-content">
+                                            <div class="content">
+                                                <p>
+                                                    <strong>{{ review.user }}</strong>
+                                                    <small class="has-text-grey is-pulled-right">{{ review.reviewDate }}</small>
+                                                    <br>
+                                                    <span>
+                                                        {% for i in "12345" %}
+                                                            {% if forloop.counter <= review.rating %}
+                                                                <span class="star-filled">★</span>
+                                                            {% else %}
+                                                                <span class="star-empty">☆</span>
+                                                            {% endif %}
+                                                        {% endfor %}
+                                                    </span>
+                                                    <br>
+                                                    {{ review.description }}
+                                                </p>
+
+                                                {% if user.is_authenticated and user.is_staff %}
+                                                    <div class="has-text-right">
+                                                        <form action="{% url 'eliminar_review_admin' review.pk %}" method="POST" onsubmit="return confirm('¿Estás seguro?');" style="display: inline;">
+                                                            {% csrf_token %}
+                                                            <button type="submit" class="button is-danger is-small is-outlined">
+                                                                <span>Eliminar Reseña</span>
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </article>
+                                {% empty %}
+                                    <p class="has-text-centered has-text-grey my-5">Nadie ha comentado todavía. ¡Sé el primero!</p>
+                                {% endfor %}
+                            </div>
+
+                        <div class="mt-5">
+                            <a href="{% url 'inicio_admin' %}" class="button is-small is-rounded">Volver al inicio</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>SafaRank © 2026</p>
+    </footer>
+
+    <script>
+        function mostrarEdicion() {
+            document.getElementById('contenedor-form').style.display = 'block';
+            document.getElementById('mensaje-voto').style.display = 'none';
+        }
+        function cancelarEdicion() {
+            document.getElementById('contenedor-form').style.display = 'none';
+            document.getElementById('mensaje-voto').style.display = 'block';
+        }
+
+        const form = document.getElementById('formReview');
+        if(form) {
+            form.onsubmit = function() {
+                const checked = document.querySelector('input[name="rating"]:checked');
+                if (!checked) {
+                    alert("Por favor, selecciona una puntuación.");
+                    return false;
+                }
+                return true;
+            };
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asignar película - {{ categoria.name }}</title>
+    <link rel="stylesheet" href="{% static 'estilos.css' %}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+</head>
+<body>
+    <section class="section">
+        <div class="container">
+            <h1 class="title">Asignar categoría: <strong>{{ categoria.name }}</strong></h1>
+            <p class="subtitle mb-6">Selecciona una película para añadir esta categoría.</p>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="notification {% if 'success' in message.tags %}is-success{% else %}is-danger{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="field">
+                    <label class="label">Película</label>
+                    <div class="control">
+                        <div class="select is-fullwidth">
+                            <select name="pelicula_code" required>
+                                <option value="">-- Seleccionar --</option>
+                                {% for peli in peliculas %}
+                                    <option value="{{ peli.code }}">
+                                        {{ peli.name }} ({{ peli.code }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="field is-grouped mt-5">
+                    <button type="submit" class="button is-success">Asignar categoría</button>
+                    <a href="{% url 'categorias' %}" class="button is-light">Volver</a>
+                </div>
+            </form>
+        </div>
+    </section>
+
+</body>
+</html>

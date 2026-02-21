@@ -1,0 +1,83 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafaRank - Películas</title>
+    <link rel="stylesheet" href="{% static 'estilos.css' %}">
+</head>
+<body>
+    <header>
+        <div class="header-container">
+            <div class="brand"><h1>SafaRank</h1></div>
+            <nav aria-label="Navegación principal">
+                <ul class="nav">
+                    <li class="nav-item"><a class="nav-link active" href="{% url 'inicio' %}">Todas las Películas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'lista_rankings' %}">Ranking</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'mis_rankings' %}">Mis Rankings</a></li>
+                    {% if user.is_authenticated and user.is_staff %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'categorias' %}">Gestión de Categorías</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'cargar_csv' %}">Cargar datos</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'lista_usuarios' %}">Usuarios</a></li>
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'lista_estadisticas' %}">Stats</a></li>
+                    <li class="nav-item"><a class="nav-link nav-logout" href="{% url 'logout' %}">Cerrar sesión</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div style="background: #f9f9f9; padding: 20px 0; border-bottom: 1px solid #ddd; margin-bottom: 20px;">
+        <div class="container">
+            <form method="GET" style="display: flex; gap: 10px; max-width: 600px; margin: 0 auto;">
+                <input type="text" name="q" placeholder="Buscar película..." value="{{ query|default:'' }}"
+                       style="flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+                <button type="submit" style="padding: 10px 20px; background: #333; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                    Buscar
+                </button>
+                {% if query %}
+                    <a href="?" style="padding: 10px; color: #666; text-decoration: none;">Limpiar</a>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="movies-grid">
+            {% for peli in peliculas %}
+            <a href="{% url 'ver_pelicula' peli.code %}" style="text-decoration: none; color: inherit;">
+                <div class="movie-card">
+                    <img src="{{ peli.imagen }}" alt="{{ peli.name }}" class="movie-poster">
+                    <div class="movie-info">
+                        <div class="movie-title">{{ peli.name }}</div>
+                        <div class="movie-rating" style="color: #f39c12; margin: 5px 0;">
+                            {% if peli.promedio_nota > 0 %}
+                                <span>
+                                    {% for i in peli.estrellas_full %}★{% endfor %}{% for i in peli.estrellas_empty %}☆{% endfor %}
+                                </span>
+                                <span style="color: #555; font-weight: bold; margin-left: 5px;">{{ peli.promedio_nota }}</span>
+                            {% else %}
+                                <span style="color: #aaa; font-size: 0.8rem;">Sin notas</span>
+                            {% endif %}
+                        </div>
+                        <div class="movie-date">{{ peli.fecha }}</div>
+                    </div>
+                </div>
+            </a>
+            {% empty %}
+            <div style="grid-column: 1 / -1; text-align: center; padding: 5rem; background: #f9f9f9; border-radius: 10px; border: 2px dashed #ccc;">
+                {% if query %}
+                    <p style="font-size: 1.5rem; color: #666;">🔍 No se encontraron resultados para "{{ query }}"</p>
+                    <a href="?" style="color: #3273dc;">Ver todas las películas</a>
+                {% else %}
+                    <p style="font-size: 1.5rem; color: #666;">🍿 No hay películas en la base de datos</p>
+                    <p style="color: #999;">Carga un archivo CSV para empezar.</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <footer><p>SafaRank</p></footer>
+</body>
+</html>

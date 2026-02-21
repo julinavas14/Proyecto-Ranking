@@ -1,0 +1,89 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Mis Rankings</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+    <link rel="stylesheet" href="{% static 'estilos.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <header>
+        <div class="header-container">
+            <div class="brand"><h1>SafaRank</h1></div>
+            <nav aria-label="Navegación principal">
+                <ul class="nav">
+                    <li class="nav-item"><a class="nav-link" href="{% url 'inicio' %}">Todas las Películas</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'lista_rankings' %}">Ranking</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="{% url 'mis_rankings' %}">Mis Rankings</a></li>
+                    {% if user.is_authenticated and user.is_staff %}
+                        <li class="nav-item"><a class="nav-link" href="{% url 'categorias' %}">Gestión de Categorías</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'cargar_csv' %}">Cargar datos</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{% url 'lista_usuarios' %}">Usuarios</a></li>
+                    {% endif %}
+                    <li class="nav-item"><a class="nav-link" href="{% url 'lista_estadisticas' %}">Stats</a></li>
+                    <li class="nav-item"><a class="nav-link nav-logout" href="{% url 'logout' %}">Cerrar sesión</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section class="section">
+        <div class="container">
+            <h1 class="title has-text-centered">Mis Rankings Realizados</h1>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="notification is-success">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+
+            <div class="columns is-multiline">
+                {% for r in rankings %}
+                <div class="column is-one-third">
+                    <div class="card" style="border-radius: 8px; overflow: hidden;">
+                        <header class="card-header has-background-light">
+                            <p class="card-header-title">
+                                <span class="icon mr-2"><i class="fas fa-film"></i></span>
+                                {{ r.categoria }}
+                            </p>
+                        </header>
+                        <div class="card-content">
+                            <p class="is-size-7 has-text-grey">Actualizado: {{ r.fecha }}</p>
+                            <div class="content mt-3">
+                                <ol class="is-marginless">
+                                    {% for peli in r.lista|slice:":3" %}
+                                        <li class="is-size-6">{{ peli }}</li>
+                                    {% endfor %}
+                                    {% if r.lista|length > 3 %}
+                                        <li class="has-text-grey">... y {{ r.lista|length|add:"-3" }} más</li>
+                                    {% endif %}
+                                </ol>
+                            </div>
+                        </div>
+                        <footer class="card-footer p-3">
+                            <a href="{% url 'ver_ranking_categoria' r.categoria %}" class="button is-info is-light is-fullwidth mr-2">
+                                <span class="icon"><i class="fas fa-edit"></i></span>
+                                <span>Editar</span>
+                            </a>
+                            <a href="{% url 'eliminar_ranking' r.categoria %}"
+                               class="button is-danger is-light is-fullwidth"
+                               onclick="return confirm('¿Estás seguro de que quieres borrar este ranking?');">
+                                <span class="icon"><i class="fas fa-trash"></i></span>
+                                <span>Borrar</span>
+                            </a>
+                        </footer>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="column is-12 has-text-centered py-6">
+                    <p class="subtitle">Aún no tienes rankings. ¡Crea el primero!</p>
+                    <a href="{% url 'lista_rankings' %}" class="button is-primary">Empezar a rankear</a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+</body>
+</html>
